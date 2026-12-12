@@ -43,10 +43,21 @@ El permiso de Accesibilidad queda atado a la firma. Con ad-hoc se rompe en cada 
 
 En zsh, `log` sin ruta choca con un builtin.
 
-Simulación (`CONFIG=debug`): aprieta en (x, y), dispara el Force Click, arrastra (dx, dy), suelta y registra en la categoría `sim` el frame esperado y el real. Con `"x,y,dx,dy,resize"` simula la tecla de redimensionar.
+## Probar
 
-```bash
-swift -e 'import Foundation; DistributedNotificationCenter.default().postNotificationName(.init("dev.franelfers.ClickNMove.simulate"), object: "400,300,120,60", userInfo: nil, deliverImmediately: true)'
-```
+No hay tests automáticos. Se prueba con la simulación de `Simulation.swift`, que solo existe en builds de depuración y mueve ventanas reales: devolvelas a su lugar al terminar.
 
-Los eventos sintéticos actualizan la posición del cursor y el trackpad real no siempre, así que algunos bugs solo aparecen con hardware: en ese caso, pedile al usuario que lo reproduzca con el registro abierto.
+1. `CONFIG=debug ./build.sh`
+2. `swift scripts/windows.swift` lista las ventanas de adelante hacia atrás. Elegí un punto en la parte visible de una: la barra de título está unos 12 px debajo de `y`.
+3. `scripts/simulate.sh X Y DX DY [resize]` aprieta en (X, Y), mueve +6, +3 antes del umbral, dispara el Force Click, arrastra (DX, DY) y suelta. Imprime la ventana de adelante en ese punto y el frame esperado contra el real (`SIM result … expected=… actual=…`).
+4. Al terminar, volvé a la versión normal con `./build.sh`.
+
+Casos a cubrir después de tocar el arrastre:
+
+- **Mover** desde la barra de título y desde el contenido.
+- **Arrastres encadenados**: el siguiente empieza donde terminó el anterior, (X + 6 + DX, Y + 3 + DY).
+- **Ventana parcialmente tapada**: apretando en su parte visible tiene que moverse esa y no la de adelante.
+- **Redimensionar** con `resize` desde cada cuarto de la ventana.
+- **Achicar más allá del mínimo**: el `expected` no aplica; verificá que la esquina opuesta no se corrió.
+
+Los eventos sintéticos actualizan la posición del cursor y el trackpad real no siempre, así que algunos bugs solo aparecen con hardware. En ese caso, pedile al usuario que lo reproduzca con el registro abierto.
