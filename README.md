@@ -44,9 +44,7 @@ Para **cambiar el tamaño**, mantené apretada ⌥ Opción mientras hacés el Fo
 
 Desde el ícono de la barra de menú:
 
-- **Presión / pico / dedos**: lectura en vivo del trackpad, para calibrar.
-- **Umbral**: presión a partir de la cual se activa el arrastre.
-- **Umbral = 80 % del pico**: hacé un Force Click con el menú abierto y usá este ítem para calibrar rápido.
+- **Presión / pico / dedos**: lectura en vivo del trackpad. El Force Click se activa a 575, o antes si apretás de forma firme, igual que en macOS.
 - **1 dedo / 2 dedos**: cuántos dedos tienen que estar apoyados.
 - **Redimensionar con**: la tecla para cambiar el tamaño (⌥, ⌘, ⌃ o ⇧).
 - **Activado**: pausa o reanuda.

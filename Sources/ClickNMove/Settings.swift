@@ -27,12 +27,13 @@ enum ResizeModifier: String, CaseIterable {
 /// User preferences, persisted in `UserDefaults`.
 @MainActor
 final class Settings {
-    static let defaultThreshold: Float = 350
+    /// Fixed Force Click threshold: the cap macOS uses for slow presses
+    /// (measured with scripts/forcecurve.swift). Firm presses fire earlier.
+    let threshold: Float = 575
 
     private enum Key {
         static let enabled = "enabled"
         static let fingerCount = "fingerCount"
-        static let threshold = "threshold"
         static let resizeModifier = "resizeModifier"
     }
 
@@ -48,10 +49,6 @@ final class Settings {
         didSet { defaults.set(fingerCount, forKey: Key.fingerCount); onChange?() }
     }
 
-    var threshold: Float {
-        didSet { defaults.set(threshold, forKey: Key.threshold); onChange?() }
-    }
-
     var resizeModifier: ResizeModifier {
         didSet { defaults.set(resizeModifier.rawValue, forKey: Key.resizeModifier); onChange?() }
     }
@@ -60,13 +57,12 @@ final class Settings {
         defaults.register(defaults: [
             Key.enabled: true,
             Key.fingerCount: 1,
-            Key.threshold: Self.defaultThreshold,
             Key.resizeModifier: ResizeModifier.option.rawValue,
         ])
         self.defaults = defaults
         isEnabled = defaults.bool(forKey: Key.enabled)
         fingerCount = defaults.integer(forKey: Key.fingerCount) == 2 ? 2 : 1
-        threshold = defaults.float(forKey: Key.threshold)
+        defaults.removeObject(forKey: "threshold")  // was user-adjustable
         resizeModifier = defaults.string(forKey: Key.resizeModifier).flatMap(ResizeModifier.init) ?? .option
     }
 

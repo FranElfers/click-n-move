@@ -1,6 +1,6 @@
 import AppKit
 
-/// Menu bar item: live pressure readout, threshold, finger count, pause and quit.
+/// Menu bar item: live pressure readout, finger count, pause and quit.
 @MainActor
 final class StatusMenuController: NSObject, NSMenuDelegate {
     private let settings: Settings
@@ -10,9 +10,6 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
     private let readingItem = NSMenuItem()
-    private let thresholdLabel = NSTextField(labelWithString: "")
-    private let slider = NSSlider()
-    private let calibrateItem = NSMenuItem(title: "Umbral = 80 % del pico", action: #selector(calibrate), keyEquivalent: "")
     private let oneFingerItem = NSMenuItem(title: "1 dedo", action: #selector(selectFingers), keyEquivalent: "1")
     private let twoFingersItem = NSMenuItem(title: "2 dedos", action: #selector(selectFingers), keyEquivalent: "2")
     private let resizeMenu = NSMenu()
@@ -39,22 +36,6 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(readingItem)
         menu.addItem(.separator())
 
-        thresholdLabel.font = Self.readoutFont
-        slider.minValue = 0
-        slider.isContinuous = true
-        slider.target = self
-        slider.action = #selector(sliderChanged)
-        let sliderView = NSView(frame: NSRect(x: 0, y: 0, width: 250, height: 46))
-        thresholdLabel.frame = NSRect(x: 20, y: 24, width: 210, height: 17)
-        slider.frame = NSRect(x: 18, y: 2, width: 214, height: 22)
-        sliderView.addSubview(thresholdLabel)
-        sliderView.addSubview(slider)
-        let sliderItem = NSMenuItem()
-        sliderItem.view = sliderView
-        menu.addItem(sliderItem)
-        menu.addItem(calibrateItem)
-        menu.addItem(.separator())
-
         oneFingerItem.tag = 1
         twoFingersItem.tag = 2
         menu.addItem(oneFingerItem)
@@ -77,7 +58,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Salir", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
-        for item in [calibrateItem, oneFingerItem, twoFingersItem, enabledItem, accessibilityItem] {
+        for item in [oneFingerItem, twoFingersItem, enabledItem, accessibilityItem] {
             item.target = self
         }
         statusItem.menu = menu
@@ -97,16 +78,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         }
         accessibilityItem.title = trusted ? "Accesibilidad: concedida" : "Conceder Accesibilidad…"
         accessibilityItem.isEnabled = !trusted
-        updateThreshold()
         updateReading()
-    }
-
-    private func updateThreshold() {
-        let peak = monitor?.reading.peak ?? 0
-        slider.maxValue = Double(max(1000, settings.threshold * 1.5, peak * 1.25))
-        slider.floatValue = settings.threshold
-        thresholdLabel.stringValue = "Umbral: \(Int(settings.threshold))"
-        calibrateItem.isEnabled = peak > 0
     }
 
     private func updateReading() {
@@ -127,7 +99,6 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         let timer = Timer(timeInterval: 1.0 / 20.0, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.updateReading()
-                self?.calibrateItem.isEnabled = (self?.monitor?.reading.peak ?? 0) > 0
             }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -140,18 +111,6 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
 
     // MARK: Actions
-
-    @objc private func sliderChanged() {
-        settings.threshold = slider.floatValue.rounded()
-        thresholdLabel.stringValue = "Umbral: \(Int(settings.threshold))"
-    }
-
-    @objc private func calibrate() {
-        guard let peak = monitor?.reading.peak, peak > 0 else { return }
-        settings.threshold = (peak * 0.8).rounded()
-        monitor?.resetPeak()
-        updateThreshold()
-    }
 
     @objc private func selectFingers(_ sender: NSMenuItem) {
         settings.fingerCount = sender.tag
