@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         precondition(MemoryLayout<MTTouch>.stride == 96, "MTTouch layout does not match MultitouchSupport")
 
         drag.isEnabled = settings.isEnabled
+        drag.resizeModifier = settings.resizeModifier.flag
         monitor = TouchMonitor(config: settings.touchConfig) { [weak self] in
             self?.drag.forceClickDetected()
         }
@@ -45,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func applySettings() {
         drag.isEnabled = settings.isEnabled
+        drag.resizeModifier = settings.resizeModifier.flag
         monitor?.update(settings.touchConfig)
     }
 

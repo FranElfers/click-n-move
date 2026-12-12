@@ -15,6 +15,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private let calibrateItem = NSMenuItem(title: "Umbral = 80 % del pico", action: #selector(calibrate), keyEquivalent: "")
     private let oneFingerItem = NSMenuItem(title: "1 dedo", action: #selector(selectFingers), keyEquivalent: "1")
     private let twoFingersItem = NSMenuItem(title: "2 dedos", action: #selector(selectFingers), keyEquivalent: "2")
+    private let resizeMenu = NSMenu()
     private let enabledItem = NSMenuItem(title: "Activado", action: #selector(toggleEnabled), keyEquivalent: "e")
     private let accessibilityItem = NSMenuItem(title: "", action: #selector(openAccessibilitySettings), keyEquivalent: "")
     private var refreshTimer: Timer?
@@ -60,6 +61,17 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(twoFingersItem)
         menu.addItem(.separator())
 
+        for modifier in ResizeModifier.allCases {
+            let item = NSMenuItem(title: modifier.title, action: #selector(selectResizeModifier), keyEquivalent: "")
+            item.representedObject = modifier.rawValue
+            item.target = self
+            resizeMenu.addItem(item)
+        }
+        let resizeItem = NSMenuItem(title: "Redimensionar con", action: nil, keyEquivalent: "")
+        resizeItem.submenu = resizeMenu
+        menu.addItem(resizeItem)
+        menu.addItem(.separator())
+
         menu.addItem(enabledItem)
         menu.addItem(accessibilityItem)
         menu.addItem(.separator())
@@ -80,6 +92,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         enabledItem.state = settings.isEnabled ? .on : .off
         oneFingerItem.state = settings.fingerCount == 1 ? .on : .off
         twoFingersItem.state = settings.fingerCount == 2 ? .on : .off
+        for item in resizeMenu.items {
+            item.state = item.representedObject as? String == settings.resizeModifier.rawValue ? .on : .off
+        }
         accessibilityItem.title = trusted ? "Accesibilidad: concedida" : "Conceder Accesibilidad…"
         accessibilityItem.isEnabled = !trusted
         updateThreshold()
@@ -140,6 +155,12 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     @objc private func selectFingers(_ sender: NSMenuItem) {
         settings.fingerCount = sender.tag
+        refresh()
+    }
+
+    @objc private func selectResizeModifier(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let modifier = ResizeModifier(rawValue: raw) else { return }
+        settings.resizeModifier = modifier
         refresh()
     }
 

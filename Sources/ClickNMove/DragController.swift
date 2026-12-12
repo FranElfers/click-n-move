@@ -1,15 +1,30 @@
 import CoreGraphics
 
 /// Owns a drag session: starts it on Force Click and consumes mouse events until release.
+/// Holding the resize modifier resizes from the corner of the pressed quadrant instead.
 @MainActor
 final class DragController {
     private struct Session {
         let window: AXWindow
         let cursorStart: CGPoint
+        /// `nil` moves the window.
+        let resizing: Corner?
 
-        func origin(for cursor: CGPoint) -> CGPoint {
-            CGPoint(x: window.origin.x + cursor.x - cursorStart.x,
-                    y: window.origin.y + cursor.y - cursorStart.y)
+        static let minimumSize = CGSize(width: 120, height: 80)
+
+        func apply(cursor: CGPoint, with mover: WindowMover) {
+            let dx = cursor.x - cursorStart.x
+            let dy = cursor.y - cursorStart.y
+            let start = window.frame
+            guard let corner = resizing else {
+                mover.move(window, to: CGPoint(x: start.minX + dx, y: start.minY + dy))
+                return
+            }
+            let min = Self.minimumSize
+            var (minX, maxX, minY, maxY) = (start.minX, start.maxX, start.minY, start.maxY)
+            if corner.left { minX = Swift.min(minX + dx, maxX - min.width) } else { maxX = Swift.max(maxX + dx, minX + min.width) }
+            if corner.top { minY = Swift.min(minY + dy, maxY - min.height) } else { maxY = Swift.max(maxY + dy, minY + min.height) }
+            mover.resize(window, to: CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY), dragging: corner)
         }
     }
 
@@ -34,13 +49,21 @@ final class DragController {
         didSet { if !isEnabled { session = nil } }
     }
 
-    func forceClickDetected() {
+    /// Held during the Force Click to resize instead of move.
+    var resizeModifier: CGEventFlags = .maskAlternate
+
+    /// `modifiers` defaults to the live keyboard state; the simulation passes its own.
+    func forceClickDetected(modifiers: CGEventFlags = CGEventSource.flagsState(.combinedSessionState)) {
         guard isEnabled, session == nil, Self.isButtonDown,
-              let cursor = cursor ?? CGEvent(source: nil)?.location,
-              // Pick the window that was pressed, even if the cursor has drifted off it since.
-              let window = AXWindow.at(press?.location ?? cursor)
+              let cursor = cursor ?? CGEvent(source: nil)?.location
         else { return }
-        session = Session(window: window, cursorStart: cursor)
+        // Pick the window that was pressed, even if the cursor has drifted off it since.
+        let pressPoint = press?.location ?? cursor
+        guard let window = AXWindow.at(pressPoint) else { return }
+        let resizing = modifiers.contains(resizeModifier) && window.isResizable
+            ? Corner(of: pressPoint, in: window.frame)
+            : nil
+        session = Session(window: window, cursorStart: cursor, resizing: resizing)
         releaseClick(in: window)
     }
 
@@ -63,10 +86,10 @@ final class DragController {
         guard let session else { return false }
         switch type {
         case .leftMouseDragged, .rightMouseDragged:
-            mover.move(session.window, to: session.origin(for: location))
+            session.apply(cursor: location, with: mover)
             return true
         case .leftMouseUp, .rightMouseUp:
-            mover.move(session.window, to: session.origin(for: location))
+            session.apply(cursor: location, with: mover)
             self.session = nil
             return true
         case .mouseMoved:

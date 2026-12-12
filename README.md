@@ -40,12 +40,15 @@ El `.app` queda en `build/ClickNMove.app`.
 2. Sin soltar, mové el dedo: la ventana sigue al cursor.
 3. Soltá para terminar.
 
+Para **cambiar el tamaño**, mantené apretada ⌥ Opción mientras hacés el Force Click. La ventana se divide en cuatro por su centro: la esquina del cuarto donde apretaste sigue al cursor y la opuesta queda fija.
+
 Desde el ícono de la barra de menú:
 
 - **Presión / pico / dedos**: lectura en vivo del trackpad, para calibrar.
 - **Umbral**: presión a partir de la cual se activa el arrastre.
 - **Umbral = 80 % del pico**: hacé un Force Click con el menú abierto y usá este ítem para calibrar rápido.
 - **1 dedo / 2 dedos**: cuántos dedos tienen que estar apoyados.
+- **Redimensionar con**: la tecla para cambiar el tamaño (⌥, ⌘, ⌃ o ⇧).
 - **Activado**: pausa o reanuda.
 
 ## Problemas comunes

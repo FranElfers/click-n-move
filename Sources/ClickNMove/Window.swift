@@ -5,7 +5,8 @@ import os
 /// A movable window found through the Accessibility API.
 struct AXWindow: @unchecked Sendable {
     let element: AXUIElement
-    let origin: CGPoint
+    let frame: CGRect
+    let isResizable: Bool
     let id: CGWindowID
     let pid: pid_t
 
@@ -19,10 +20,11 @@ struct AXWindow: @unchecked Sendable {
         let match = candidates.first { windowID(of: $0) == target.id }
             ?? candidates.first { frame(of: $0) == target.bounds }
         guard let window = match,
-              isPositionSettable(window),
-              let origin = position(of: window)
+              isSettable(kAXPositionAttribute, of: window),
+              let frame = frame(of: window)
         else { return nil }
-        return AXWindow(element: window, origin: origin, id: target.id, pid: target.pid)
+        return AXWindow(element: window, frame: frame, isResizable: isSettable(kAXSizeAttribute, of: window),
+                        id: target.id, pid: target.pid)
     }
 
     /// Private but long-stable HIServices call that maps an AX window to its CGWindowID.
@@ -47,12 +49,8 @@ struct AXWindow: @unchecked Sendable {
     }
 
     private static func frame(of window: AXUIElement) -> CGRect? {
-        guard let origin = position(of: window),
-              let value = copyAttribute(kAXSizeAttribute, of: window),
-              CFGetTypeID(value) == AXValueGetTypeID()
-        else { return nil }
-        var size = CGSize.zero
-        return AXValueGetValue(value as! AXValue, .cgSize, &size) ? CGRect(origin: origin, size: size) : nil
+        guard let origin = position(of: window), let size = size(of: window) else { return nil }
+        return CGRect(origin: origin, size: size)
     }
 
     private static func copyAttribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {
@@ -69,10 +67,18 @@ struct AXWindow: @unchecked Sendable {
         return AXValueGetValue(value as! AXValue, .cgPoint, &point) ? point : nil
     }
 
-    private static func isPositionSettable(_ window: AXUIElement) -> Bool {
+    private static func isSettable(_ attribute: String, of window: AXUIElement) -> Bool {
         var settable: DarwinBoolean = false
-        return AXUIElementIsAttributeSettable(window, kAXPositionAttribute as CFString, &settable) == .success
+        return AXUIElementIsAttributeSettable(window, attribute as CFString, &settable) == .success
             && settable.boolValue
+    }
+
+    fileprivate static func size(of window: AXUIElement) -> CGSize? {
+        guard let value = copyAttribute(kAXSizeAttribute, of: window),
+              CFGetTypeID(value) == AXValueGetTypeID()
+        else { return nil }
+        var size = CGSize.zero
+        return AXValueGetValue(value as! AXValue, .cgSize, &size) ? size : nil
     }
 }
 
@@ -138,31 +144,65 @@ struct ScreenWindow {
     }
 }
 
-/// Moves windows off the main thread, coalescing to the latest requested position
-/// so a slow app never makes the drag lag behind the cursor.
+/// The window corner that follows the cursor while resizing; the opposite one stays put.
+struct Corner: Sendable {
+    let left: Bool
+    let top: Bool
+
+    /// The corner of the quadrant of `frame` that contains `point`.
+    init(of point: CGPoint, in frame: CGRect) {
+        left = point.x < frame.midX
+        top = point.y < frame.midY
+    }
+}
+
+/// Moves and resizes windows off the main thread, coalescing to the latest request so a
+/// slow app never makes the drag lag behind the cursor.
 final class WindowMover: Sendable {
-    private struct Move: @unchecked Sendable {
+    private struct Request: @unchecked Sendable {
         let window: AXUIElement
-        let origin: CGPoint
+        let frame: CGRect
+        /// `nil` for a plain move.
+        let resizing: Corner?
     }
 
     private let queue = DispatchQueue(label: "ClickNMove.WindowMover", qos: .userInteractive)
-    private let pending = OSAllocatedUnfairLock<Move?>(initialState: nil)
+    private let pending = OSAllocatedUnfairLock<Request?>(initialState: nil)
 
     func move(_ window: AXWindow, to origin: CGPoint) {
-        let move = Move(window: window.element, origin: origin)
+        submit(Request(window: window.element, frame: CGRect(origin: origin, size: window.frame.size), resizing: nil))
+    }
+
+    func resize(_ window: AXWindow, to frame: CGRect, dragging corner: Corner) {
+        submit(Request(window: window.element, frame: frame, resizing: corner))
+    }
+
+    private func submit(_ request: Request) {
         let wasIdle = pending.withLock { pending in
-            defer { pending = move }
+            defer { pending = request }
             return pending == nil
         }
         if wasIdle { queue.async { self.drain() } }
     }
 
     private func drain() {
-        while let move = pending.withLock({ pending in defer { pending = nil }; return pending }) {
-            var origin = move.origin
-            guard let value = AXValueCreate(.cgPoint, &origin) else { continue }
-            AXUIElementSetAttributeValue(move.window, kAXPositionAttribute as CFString, value)
+        while let request = pending.withLock({ pending in defer { pending = nil }; return pending }) {
+            guard let corner = request.resizing else {
+                set(kAXPositionAttribute, .cgPoint, request.frame.origin, on: request.window)
+                continue
+            }
+            // Apps may clamp the size, so anchor the fixed corner to the size they accept.
+            set(kAXSizeAttribute, .cgSize, request.frame.size, on: request.window)
+            let size = AXWindow.size(of: request.window) ?? request.frame.size
+            let origin = CGPoint(x: corner.left ? request.frame.maxX - size.width : request.frame.minX,
+                                 y: corner.top ? request.frame.maxY - size.height : request.frame.minY)
+            set(kAXPositionAttribute, .cgPoint, origin, on: request.window)
         }
+    }
+
+    private func set<T: BitwiseCopyable>(_ attribute: String, _ type: AXValueType, _ value: T, on window: AXUIElement) {
+        var value = value
+        guard let axValue = AXValueCreate(type, &value) else { return }
+        AXUIElementSetAttributeValue(window, attribute as CFString, axValue)
     }
 }
