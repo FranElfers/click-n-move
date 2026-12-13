@@ -17,8 +17,6 @@ La primera vez activá ClickNMove en *Ajustes del Sistema → Privacidad y segur
 
 Force Click sobre una ventana y, sin soltar, arrastrá. Con ⌥ apretada, cambia el tamaño desde la esquina más cercana.
 
-Mientras arrastrás, un anillo alrededor del cursor muestra la presión: naranja si apretás tan suave que el clic está por soltarse, verde si está bien, rojo si apretás de más.
-
 En el menú elegís cuántos dedos usar, la tecla para redimensionar y si está activado.
 
 ## Problemas comunes
