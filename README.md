@@ -2,6 +2,8 @@
 
 App de barra de menú para macOS que mueve ventanas con **Force Click**: apretás fuerte sobre una ventana y la arrastrás, sin teclas. Inspirada en [easy-move-resize](https://github.com/dmarcotte/easy-move-resize).
 
+![Moviendo una ventana con Force Click](docs/demo.gif)
+
 Requiere Apple Silicon, trackpad Force Touch, macOS 14 y las Command Line Tools de Xcode.
 
 ## Instalación
