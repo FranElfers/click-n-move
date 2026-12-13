@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var monitor: TouchMonitor?
     private var eventTap: MouseEventTap?
     private var menu: StatusMenuController?
+    private var indicator: PressureIndicator?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         precondition(MemoryLayout<MTTouch>.stride == 96, "MTTouch layout does not match MultitouchSupport")
@@ -18,11 +19,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.drag.forceClickDetected()
         }
         monitor?.start()
+        if let monitor {
+            let indicator = PressureIndicator(threshold: settings.threshold) { monitor.pressure }
+            drag.onCursor = { indicator.update(cursor: $0) }
+            self.indicator = indicator
+        }
 
         eventTap = MouseEventTap { [weak self] type, location in
             self?.drag.handle(type, location: location) ?? false
         }
-        menu = StatusMenuController(settings: settings, monitor: monitor) { AXIsProcessTrusted() }
+        menu = StatusMenuController(settings: settings) { AXIsProcessTrusted() }
 
         settings.onChange = { [weak self] in self?.applySettings() }
 

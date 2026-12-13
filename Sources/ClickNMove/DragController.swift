@@ -38,7 +38,9 @@ final class DragController {
     nonisolated static let pressureEventType: UInt32 = 34
 
     private let mover = WindowMover()
-    private var session: Session?
+    private var session: Session? {
+        didSet { if session == nil, oldValue != nil { onCursor?(nil) } }
+    }
     private var press: Press?
     /// Last cursor position seen by the event tap. `CGEvent(source: nil).location` goes
     /// stale after a drag whose events were swallowed, and on a trackpad the next press
@@ -48,6 +50,9 @@ final class DragController {
     var isEnabled = true {
         didSet { if !isEnabled { session = nil } }
     }
+
+    /// Reports the cursor (global, top-left origin) while a session runs, and `nil` when it ends.
+    var onCursor: ((CGPoint?) -> Void)?
 
     /// Held during the Force Click to resize instead of move.
     var resizeModifier: CGEventFlags = .maskAlternate
@@ -65,6 +70,7 @@ final class DragController {
             : nil
         session = Session(window: window, cursorStart: cursor, resizing: resizing)
         releaseClick(in: window)
+        onCursor?(cursor)
     }
 
     /// Returns `true` when the event must not reach the app under the cursor.
@@ -87,6 +93,7 @@ final class DragController {
         switch type {
         case .leftMouseDragged, .rightMouseDragged:
             session.apply(cursor: location, with: mover)
+            onCursor?(location)
             return true
         case .leftMouseUp, .rightMouseUp:
             session.apply(cursor: location, with: mover)

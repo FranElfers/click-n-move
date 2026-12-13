@@ -1,64 +1,32 @@
 # ClickNMove
 
-App mínima de barra de menú para macOS que mueve ventanas con **Force Click**: apretás fuerte sobre cualquier parte de una ventana con el trackpad y la arrastrás, sin teclas modificadoras. Inspirada en [easy-move-resize](https://github.com/dmarcotte/easy-move-resize) y AnyDrag.
+App de barra de menú para macOS que mueve ventanas con **Force Click**: apretás fuerte sobre una ventana y la arrastrás, sin teclas. Inspirada en [easy-move-resize](https://github.com/dmarcotte/easy-move-resize).
 
-## Requisitos
-
-- Mac con Apple Silicon (`arm64`) y trackpad Force Touch.
-- macOS 14 o posterior.
-- Command Line Tools de Xcode (Swift 6). No hace falta Xcode.
+Requiere Apple Silicon, trackpad Force Touch, macOS 14 y las Command Line Tools de Xcode.
 
 ## Instalación
 
-Creá una sola vez un certificado de firma propio, así el permiso de Accesibilidad sobrevive a cada recompilación:
-
 ```bash
-./make-cert.sh
-```
-
-Compilá, firmá y abrí la app:
-
-```bash
+./make-cert.sh   # una sola vez
 ./build.sh
 ```
 
-La primera vez macOS pide permiso de **Accesibilidad**: activá ClickNMove en *Ajustes del Sistema → Privacidad y seguridad → Accesibilidad*. La app lo detecta sola, sin reiniciarla.
-
-El `.app` queda en `build/ClickNMove.app`.
-
-### Opciones de `build.sh`
-
-| Variable | Efecto |
-| --- | --- |
-| `SIGN_IDENTITY="Otro Cert"` | Firma con otra identidad del llavero. Sin certificado, firma ad-hoc (`-`). |
-| `CONFIG=debug` | Build de depuración, con el modo de simulación. |
-| `NO_LAUNCH=1` | Solo compila, no abre la app. |
+La primera vez activá ClickNMove en *Ajustes del Sistema → Privacidad y seguridad → Accesibilidad*.
 
 ## Uso
 
-1. Hacé Force Click (clic profundo) sobre una ventana.
-2. Sin soltar, mové el dedo: la ventana sigue al cursor.
-3. Soltá para terminar.
+Force Click sobre una ventana y, sin soltar, arrastrá. Con ⌥ apretada, cambia el tamaño desde la esquina más cercana.
 
-Para **cambiar el tamaño**, mantené apretada ⌥ Opción mientras hacés el Force Click. La ventana se divide en cuatro por su centro: la esquina del cuarto donde apretaste sigue al cursor y la opuesta queda fija.
+Mientras arrastrás, un anillo alrededor del cursor muestra la presión: naranja si apretás tan suave que el clic está por soltarse, verde si está bien, rojo si apretás de más.
 
-Desde el ícono de la barra de menú:
-
-- **Presión / pico / dedos**: lectura en vivo del trackpad. El Force Click se activa a 575, o antes si apretás de forma firme, igual que en macOS.
-- **1 dedo / 2 dedos**: cuántos dedos tienen que estar apoyados.
-- **Redimensionar con**: la tecla para cambiar el tamaño (⌥, ⌘, ⌃ o ⇧).
-- **Activado**: pausa o reanuda.
+En el menú elegís cuántos dedos usar, la tecla para redimensionar y si está activado.
 
 ## Problemas comunes
 
-**Dejó de responder después de recompilar, aunque el permiso figura activado.** El permiso quedó atado a una firma vieja. Pasa con firma ad-hoc; usá `./make-cert.sh`. Para limpiarlo:
+**Dejó de responder después de recompilar.** El permiso quedó atado a una firma vieja:
 
 ```bash
 tccutil reset Accessibility dev.franelfers.ClickNMove
 ```
 
-Después abrí la app de nuevo y volvé a dar el permiso.
-
-**Aparece "Buscar" (Look Up) o la vista rápida al hacer Force Click.** Es la acción del sistema para el clic profundo. Podés cambiarla en *Ajustes del Sistema → Trackpad → Buscar y detectores de datos*.
-
-**Al hacer Force Click sobre un botón, el botón se activa.** Al empezar el arrastre la app le entrega a la ventana un clic completo en el punto apretado, para que no quede seleccionando texto mientras la movés.
+**Aparece "Buscar" al hacer Force Click.** Cambialo en *Ajustes del Sistema → Trackpad → Buscar y detectores de datos*.

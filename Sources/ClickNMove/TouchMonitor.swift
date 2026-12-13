@@ -15,15 +15,9 @@ final class TouchMonitor: @unchecked Sendable {
         var threshold: Float
     }
 
-    struct Reading: Sendable {
-        var pressure: Float = 0
-        var peak: Float = 0
-        var fingerCount = 0
-    }
-
     private struct State {
         var config: Config
-        var reading = Reading()
+        var pressure: Float = 0
         var armed = true
         /// Recent (timestamp, pressure) frames, covering at least `riseWindow`.
         var history: [(t: Double, pressure: Float)] = []
@@ -59,14 +53,11 @@ final class TouchMonitor: @unchecked Sendable {
         self.state = OSAllocatedUnfairLock(initialState: State(config: config))
     }
 
-    var reading: Reading { state.withLock { $0.reading } }
+    /// Current total pressure of the fingers on the trackpad.
+    var pressure: Float { state.withLock { $0.pressure } }
 
     func update(_ config: Config) {
         state.withLock { $0.config = config; $0.armed = true }
-    }
-
-    func resetPeak() {
-        state.withLock { $0.reading.peak = 0 }
     }
 
     func start() {
@@ -105,9 +96,7 @@ final class TouchMonitor: @unchecked Sendable {
         let pressure = active.reduce(0) { $0 + $1.pressure }
 
         let fire = state.withLock { state -> Bool in
-            state.reading.pressure = pressure
-            state.reading.fingerCount = fingers
-            state.reading.peak = max(state.reading.peak, pressure)
+            state.pressure = pressure
 
             if fingers == 0 {
                 state.history.removeAll()
