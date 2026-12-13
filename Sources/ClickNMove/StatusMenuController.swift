@@ -11,6 +11,7 @@ final class StatusMenuController: NSObject {
     private let oneFingerItem = NSMenuItem(title: "1 dedo", action: #selector(selectFingers), keyEquivalent: "1")
     private let twoFingersItem = NSMenuItem(title: "2 dedos", action: #selector(selectFingers), keyEquivalent: "2")
     private let resizeMenu = NSMenu()
+    private let pressureItem = NSMenuItem(title: "Mostrar presión al arrastrar", action: #selector(togglePressure), keyEquivalent: "")
     private let enabledItem = NSMenuItem(title: "Activado", action: #selector(toggleEnabled), keyEquivalent: "e")
     private let accessibilityItem = NSMenuItem(title: "", action: #selector(openAccessibilitySettings), keyEquivalent: "")
 
@@ -40,6 +41,7 @@ final class StatusMenuController: NSObject {
         let resizeItem = NSMenuItem(title: "Redimensionar con", action: nil, keyEquivalent: "")
         resizeItem.submenu = resizeMenu
         menu.addItem(resizeItem)
+        menu.addItem(pressureItem)
         menu.addItem(.separator())
 
         menu.addItem(enabledItem)
@@ -47,7 +49,7 @@ final class StatusMenuController: NSObject {
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Salir", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
-        for item in [oneFingerItem, twoFingersItem, enabledItem, accessibilityItem] {
+        for item in [oneFingerItem, twoFingersItem, pressureItem, enabledItem, accessibilityItem] {
             item.target = self
         }
         statusItem.menu = menu
@@ -60,6 +62,7 @@ final class StatusMenuController: NSObject {
             button.appearsDisabled = !settings.isEnabled || !trusted
         }
         enabledItem.state = settings.isEnabled ? .on : .off
+        pressureItem.state = settings.showsPressure ? .on : .off
         oneFingerItem.state = settings.fingerCount == 1 ? .on : .off
         twoFingersItem.state = settings.fingerCount == 2 ? .on : .off
         for item in resizeMenu.items {
@@ -79,6 +82,11 @@ final class StatusMenuController: NSObject {
     @objc private func selectResizeModifier(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let modifier = ResizeModifier(rawValue: raw) else { return }
         settings.resizeModifier = modifier
+        refresh()
+    }
+
+    @objc private func togglePressure() {
+        settings.showsPressure.toggle()
         refresh()
     }
 

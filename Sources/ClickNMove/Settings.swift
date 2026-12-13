@@ -35,6 +35,7 @@ final class Settings {
         static let enabled = "enabled"
         static let fingerCount = "fingerCount"
         static let resizeModifier = "resizeModifier"
+        static let showsPressure = "showsPressure"
     }
 
     private let defaults: UserDefaults
@@ -53,16 +54,23 @@ final class Settings {
         didSet { defaults.set(resizeModifier.rawValue, forKey: Key.resizeModifier); onChange?() }
     }
 
+    /// Pressure ring around the cursor while dragging.
+    var showsPressure: Bool {
+        didSet { defaults.set(showsPressure, forKey: Key.showsPressure); onChange?() }
+    }
+
     init(defaults: UserDefaults = .standard) {
         defaults.register(defaults: [
             Key.enabled: true,
             Key.fingerCount: 1,
             Key.resizeModifier: ResizeModifier.option.rawValue,
+            Key.showsPressure: true,
         ])
         self.defaults = defaults
         isEnabled = defaults.bool(forKey: Key.enabled)
         fingerCount = defaults.integer(forKey: Key.fingerCount) == 2 ? 2 : 1
         defaults.removeObject(forKey: "threshold")  // was user-adjustable
+        showsPressure = defaults.bool(forKey: Key.showsPressure)
         resizeModifier = defaults.string(forKey: Key.resizeModifier).flatMap(ResizeModifier.init) ?? .option
     }
 

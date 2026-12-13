@@ -21,7 +21,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor?.start()
         if let monitor {
             let indicator = PressureIndicator(threshold: settings.threshold) { monitor.pressure }
-            drag.onCursor = { indicator.update(cursor: $0) }
+            drag.onCursor = { [weak self] cursor in
+                indicator.update(cursor: self?.settings.showsPressure == true ? cursor : nil)
+            }
             self.indicator = indicator
         }
 
