@@ -17,7 +17,7 @@ La primera vez activá ClickNMove en *Ajustes del Sistema → Privacidad y segur
 
 Force Click sobre una ventana y, sin soltar, arrastrá. Con ⌥ apretada, cambia el tamaño desde la esquina más cercana.
 
-En el menú elegís cuántos dedos usar, la tecla para redimensionar y si está activado.
+En el menú elegís cuántos dedos usar, la tecla para redimensionar, si está activado y si se abre al iniciar sesión.
 
 ## Problemas comunes
 

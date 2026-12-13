@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 
 /// Menu bar item: finger count, resize modifier, pause and quit.
 @MainActor
@@ -12,6 +13,7 @@ final class StatusMenuController: NSObject {
     private let twoFingersItem = NSMenuItem(title: "2 dedos", action: #selector(selectFingers), keyEquivalent: "2")
     private let resizeMenu = NSMenu()
     private let pressureItem = NSMenuItem(title: "Mostrar presión al arrastrar", action: #selector(togglePressure), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: "Abrir al iniciar sesión", action: #selector(toggleLogin), keyEquivalent: "")
     private let enabledItem = NSMenuItem(title: "Activado", action: #selector(toggleEnabled), keyEquivalent: "e")
     private let accessibilityItem = NSMenuItem(title: "", action: #selector(openAccessibilitySettings), keyEquivalent: "")
 
@@ -45,11 +47,12 @@ final class StatusMenuController: NSObject {
         menu.addItem(.separator())
 
         menu.addItem(enabledItem)
+        menu.addItem(loginItem)
         menu.addItem(accessibilityItem)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Salir", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
-        for item in [oneFingerItem, twoFingersItem, pressureItem, enabledItem, accessibilityItem] {
+        for item in [oneFingerItem, twoFingersItem, pressureItem, enabledItem, loginItem, accessibilityItem] {
             item.target = self
         }
         statusItem.menu = menu
@@ -63,6 +66,7 @@ final class StatusMenuController: NSObject {
         }
         enabledItem.state = settings.isEnabled ? .on : .off
         pressureItem.state = settings.showsPressure ? .on : .off
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         oneFingerItem.state = settings.fingerCount == 1 ? .on : .off
         twoFingersItem.state = settings.fingerCount == 2 ? .on : .off
         for item in resizeMenu.items {
@@ -87,6 +91,20 @@ final class StatusMenuController: NSObject {
 
     @objc private func togglePressure() {
         settings.showsPressure.toggle()
+        refresh()
+    }
+
+    @objc private func toggleLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled {
+                try service.unregister()
+            } else {
+                try service.register()
+            }
+        } catch {
+            Log.app.error("Login item: \(error.localizedDescription, privacy: .public)")
+        }
         refresh()
     }
 
