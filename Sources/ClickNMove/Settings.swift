@@ -16,10 +16,10 @@ enum ResizeModifier: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .option: "⌥ Opción"
-        case .command: "⌘ Comando"
-        case .control: "⌃ Control"
-        case .shift: "⇧ Mayúsculas"
+        case .option: String(localized: "⌥ Option")
+        case .command: String(localized: "⌘ Command")
+        case .control: String(localized: "⌃ Control")
+        case .shift: String(localized: "⇧ Shift")
         }
     }
 }

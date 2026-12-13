@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Código y comentarios en inglés; UI y documentación para el usuario en español. Swift 6 estricto, sin dependencias ni APIs deprecadas.
+Código y comentarios en inglés; UI en inglés con traducción en `Resources/es.lproj`; documentación para el usuario en español. Swift 6 estricto, sin dependencias ni APIs deprecadas.
 
 ## Compilar
 

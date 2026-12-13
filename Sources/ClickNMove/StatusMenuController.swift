@@ -9,12 +9,12 @@ final class StatusMenuController: NSObject {
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
-    private let oneFingerItem = NSMenuItem(title: "1 dedo", action: #selector(selectFingers), keyEquivalent: "1")
-    private let twoFingersItem = NSMenuItem(title: "2 dedos", action: #selector(selectFingers), keyEquivalent: "2")
+    private let oneFingerItem = NSMenuItem(title: String(localized: "1 finger"), action: #selector(selectFingers), keyEquivalent: "1")
+    private let twoFingersItem = NSMenuItem(title: String(localized: "2 fingers"), action: #selector(selectFingers), keyEquivalent: "2")
     private let resizeMenu = NSMenu()
-    private let pressureItem = NSMenuItem(title: "Mostrar presión al arrastrar", action: #selector(togglePressure), keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "Abrir al iniciar sesión", action: #selector(toggleLogin), keyEquivalent: "")
-    private let enabledItem = NSMenuItem(title: "Activado", action: #selector(toggleEnabled), keyEquivalent: "e")
+    private let pressureItem = NSMenuItem(title: String(localized: "Show pressure while dragging"), action: #selector(togglePressure), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: String(localized: "Open at login"), action: #selector(toggleLogin), keyEquivalent: "")
+    private let enabledItem = NSMenuItem(title: String(localized: "Enabled"), action: #selector(toggleEnabled), keyEquivalent: "e")
     private let accessibilityItem = NSMenuItem(title: "", action: #selector(openAccessibilitySettings), keyEquivalent: "")
 
     init(settings: Settings, isTrusted: @escaping () -> Bool) {
@@ -40,7 +40,7 @@ final class StatusMenuController: NSObject {
             item.target = self
             resizeMenu.addItem(item)
         }
-        let resizeItem = NSMenuItem(title: "Redimensionar con", action: nil, keyEquivalent: "")
+        let resizeItem = NSMenuItem(title: String(localized: "Resize with"), action: nil, keyEquivalent: "")
         resizeItem.submenu = resizeMenu
         menu.addItem(resizeItem)
         menu.addItem(pressureItem)
@@ -50,7 +50,7 @@ final class StatusMenuController: NSObject {
         menu.addItem(loginItem)
         menu.addItem(accessibilityItem)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Salir", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: String(localized: "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
         for item in [oneFingerItem, twoFingersItem, pressureItem, enabledItem, loginItem, accessibilityItem] {
             item.target = self
@@ -72,7 +72,7 @@ final class StatusMenuController: NSObject {
         for item in resizeMenu.items {
             item.state = item.representedObject as? String == settings.resizeModifier.rawValue ? .on : .off
         }
-        accessibilityItem.title = trusted ? "Accesibilidad: concedida" : "Conceder Accesibilidad…"
+        accessibilityItem.title = trusted ? String(localized: "Accessibility: granted") : String(localized: "Grant Accessibility…")
         accessibilityItem.isEnabled = !trusted
     }
 
